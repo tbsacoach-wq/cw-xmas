@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CW 聖誕降臨曆</title>
+<title>Classic World 聖誕降臨曆</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
@@ -77,7 +77,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
   <div class="test" id="testBar" hidden>測試模式：同一天可以重複集點。正式上線前會關閉。</div>
 
   <header>
-    <h1>CW 聖誕降臨曆</h1>
+    <h1>Classic World<br>聖誕降臨曆</h1>
     <p>12/1 – 12/31・31 天集滿 25 格・刮開聖誕驚喜</p>
   </header>
 
@@ -109,7 +109,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
     </div>
   </div>
 
-  <p class="foot">購物金與折價券限官網 classicworld.com.tw 使用。活動辦法與個資告知請見 <a href="https://classicworld.com.tw" target="_blank" rel="noopener">活動辦法</a>。</p>
+  <p class="foot">折價券限官網 classicworld.com.tw 使用。活動辦法與個資告知請見 <a href="https://classicworld.com.tw/page/13541/christmas-scratch-card-rules" target="_blank" rel="noopener">活動辦法</a>。</p>
 </div>
 
 <script>
@@ -212,7 +212,7 @@ function showClaim(t, editing) {
   if (p.claimed && !editing) {
     box.innerHTML = `<b class="ch">收件資料已送出</b>
       <p>你的領獎碼</p><div><code>${esc(p.claim)}</code></div>
-      <p>請截圖這個畫面，在 ${esc(p.deadline)} 前私訊 CW LINE 官方帳號你的領獎碼，完成領獎。2027/1/4 起依序處理寄送。</p>
+      <p>請截圖這個畫面，在 ${esc(p.deadline)} 前私訊 Classic World LINE 官方帳號你的領獎碼，完成領獎。2027/1/4 起依序處理寄送。</p>
       <button class="ghost" id="cEdit" type="button">修改收件資料</button>`;
     $('cEdit').onclick = () => showClaim(t, true);
     return;
