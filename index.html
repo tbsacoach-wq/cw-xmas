@@ -41,6 +41,18 @@ button:focus-visible{outline:2px solid var(--rose-hi);outline-offset:2px}
 .primary:disabled{background:var(--line);color:var(--mute);cursor:default}
 .msg{min-height:22px;font-size:13px;color:var(--rose);margin-top:8px;text-align:center}
 .msg.err{color:var(--warn)}
+.msg.ok{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--rose-hi);color:var(--ink);font-size:17px;font-weight:700;line-height:1.4;text-align:left}
+.msg.ok::before{content:"✓";flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--pine);color:#fff;font-size:16px;font-weight:700}
+.cell.just{box-shadow:0 0 0 4px var(--pine),0 0 18px var(--rose-hi);animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cell.just{animation:none}}
+.bonus{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--rose-lo);background:rgba(216,164,143,.08)}
+.bonus b{font-family:var(--serif);color:var(--rose-hi);font-size:16px}
+.bonus p{margin:4px 0 0;font-size:13px;color:var(--cream)}
+.dots{display:flex;gap:8px;margin-top:8px}
+.dots i{width:22px;height:22px;border-radius:50%;border:1px solid var(--rose-lo)}
+.dots i.on{background:radial-gradient(circle at 35% 30%,var(--rose-hi),var(--rose) 55%,var(--rose-lo));border-color:transparent}
+.tk.bn{border-style:dashed}
 .tickets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .tk{padding:8px 12px;border-radius:10px;border:1px solid var(--rose-lo);background:transparent;color:var(--rose-hi);font-size:13px}
 .tk[aria-pressed="true"]{background:var(--rose);color:var(--ink)}
@@ -89,6 +101,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
         <div class="row"><span class="lbl" id="p-h">我的集點</span><span class="count"><span id="n">0</span> / 25</span></div>
         <div class="grid" id="grid"></div>
         <div class="legend"><i></i>每集滿 5 格解鎖一張刮刮卡（第 5、10、15、20、25 格）</div>
+        <div class="bonus" id="bonusBox" hidden>
+          <b>老闆加碼｜每集 3 格多刮 1 張</b>
+          <div class="dots" id="dots"></div>
+          <p id="bonusTxt"></p>
+        </div>
       </section>
 
       <section class="card">
@@ -97,7 +114,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity .5s}
       </section>
 
       <section class="card" aria-labelledby="t-h">
-        <div class="row"><span class="lbl" id="t-h">我的刮刮卡</span><span class="foot">最多 5 張</span></div>
+        <div class="row"><span class="lbl" id="t-h">我的刮刮卡</span><span class="foot">點卡片刮開</span></div>
         <div class="tickets" id="tickets"></div>
         <p class="empty" id="noTk">集滿 5 格就能拿到第一張。</p>
         <div class="stage" id="stage" hidden>
@@ -143,7 +160,8 @@ async function api(action, extra = {}) {
   return data;
 }
 
-function say(text, err) { const m = $('msg'); m.textContent = text; m.classList.toggle('err', !!err); }
+let justStamped = 0;
+function say(text, kind) { const m = $('msg'); m.textContent = text; m.classList.toggle('err', kind === true || kind === 'err'); m.classList.toggle('ok', kind === 'ok'); }
 
 function render() {
   const s = state;
@@ -153,16 +171,23 @@ function render() {
     const k = i + 1, c = ['cell'];
     if (s.milestones.includes(k)) c.push('ms');
     if (k <= s.pts) c.push('on');
+    if (k === justStamped) c.push('just');
     return `<div class="${c.join(' ')}">${k}</div>`;
   }).join('');
   const btn = $('checkin');
   if (s.status === 'before') { btn.disabled = true; btn.textContent = '12/1 開始集點'; }
   else if (s.status === 'after') { btn.disabled = true; btn.textContent = '活動已結束'; }
-  else if (s.pts >= s.total) { btn.disabled = true; btn.textContent = '已集滿 25 格'; }
+  else if (s.pts >= s.total && !s.bonusOn) { btn.disabled = true; btn.textContent = '已集滿 25 格'; }
   else if (s.checkedToday) { btn.disabled = true; btn.textContent = '今天已集點，明天再來'; }
   else { btn.disabled = false; btn.textContent = '今日集點'; }
+  $('bonusBox').hidden = !s.bonusOn;
+  if (s.bonusOn) {
+    const k = s.bonus % s.bonusEvery;
+    $('dots').innerHTML = Array.from({ length: s.bonusEvery }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('');
+    $('bonusTxt').textContent = `再集 ${s.bonusEvery - k} 格，多刮一張加碼卡（加碼期間已集 ${s.bonus} 格）`;
+  }
   $('tickets').innerHTML = s.tickets.map((t, i) =>
-    `<button class="tk${t.revealed ? ' used' : ''}" data-i="${i}" aria-pressed="${cur && cur.ms === t.ms}">第 ${t.ms} 格${t.revealed ? '・已刮' : ''}</button>`).join('');
+    `<button class="tk${t.bonus ? ' bn' : ''}${t.revealed ? ' used' : ''}" data-i="${i}" aria-pressed="${cur && cur.ms === t.ms}">${esc(t.label || ('第 ' + t.ms + ' 格'))}${t.revealed ? '・已刮' : ''}</button>`).join('');
   $('noTk').hidden = s.tickets.length > 0;
 }
 
@@ -170,8 +195,14 @@ $('checkin').onclick = async () => {
   const btn = $('checkin'); btn.disabled = true; say('集點中…');
   try {
     state = await api('checkin');
-    if (state.unlocked) say(`集到第 ${state.unlocked} 格，解鎖一張刮刮卡！點下面的卡片刮開看看`);
-    else { const nx = state.milestones.find(m => m > state.pts); say(nx ? `集點成功！再 ${nx - state.pts} 格解鎖下一張` : '集點成功！'); }
+    justStamped = state.stamped ? state.pts : 0;
+    const got = [];
+    if (state.unlocked) got.push(`第 ${state.unlocked} 格刮刮卡`);
+    if (state.unlockedBonus) got.push('一張加碼卡');
+    if (state.welcome) got.push('加碼見面禮');
+    if (got.length) say(`集點成功！拿到${got.join('和')}，點下面的卡片刮開看看`, 'ok');
+    else if (state.stamped) { const nx = state.milestones.find(m => m > state.pts); say(nx ? `集點成功！今天是第 ${state.pts} 格，再 ${nx - state.pts} 格解鎖下一張刮刮卡` : '集點成功！', 'ok'); }
+    else say('集點成功！加碼進度多 1 格', 'ok');
   } catch (e) { say(e.message, true); }
   render();
 };
@@ -281,6 +312,12 @@ function paint() {
 (async function init() {
   try {
     await liff.init({ liffId: LIFF_ID });
+    // 在 LINE 的一般內建瀏覽器打開 github.io 網址時，改走 LIFF 入口，避免跳出 LINE 的「登入成功／繼續」視窗
+    if (!liff.isInClient() && / Line\//i.test(navigator.userAgent)) {
+      let tried = false;
+      try { tried = sessionStorage.getItem('cw_toliff') === '1'; sessionStorage.setItem('cw_toliff', '1'); } catch (e) {}
+      if (!tried) { location.replace('https://liff.line.me/' + LIFF_ID); return; }
+    }
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
     const dec = liff.getDecodedIDToken();
     if (!dec || dec.exp * 1000 < Date.now() + 60000) {
@@ -290,6 +327,7 @@ function paint() {
     state = await api('state');
     $('loading').hidden = true; $('app').hidden = false;
     render();
+    if (state.welcome) say('老闆加碼！送你一張見面禮刮刮卡，點下面的卡片刮開看看', 'ok');
   } catch (e) {
     $('loading').textContent = e.message || '載入失敗，請關閉後重新打開';
   }
